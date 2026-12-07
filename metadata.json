@@ -1,0 +1,6 @@
+{
+  "name": "ColourBoard",
+  "description": "ColorOS 17 inspired Android keyboard with Gboard-like ergonomics, frosted glass themes, touch glow, custom per-category sound and haptic feedback, quick math, smart clipboard, and gesture controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

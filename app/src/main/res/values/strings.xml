@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">ColourBoard</string>
+    <string name="ime_service_label">ColourBoard</string>
+    <string name="ime_subtype_english">English (US) · ColourBoard</string>
+
+    <!-- First Opening Page: Root vs No Root -->
+    <string name="root_choice_title">Are you using Root or No Root?</string>
+    <string name="root_choice_use_root">Use Root</string>
+    <string name="root_choice_no_root">No Root (Start Using)</string>
+
+    <!-- Boot sequence -->
+    <string name="boot_step_hello">Hello</string>
+    <string name="boot_step_brand">ColourBoard</string>
+    <string name="boot_step_tagline">A whole new experience better than boring old keyboard</string>
+    <string name="boot_step_ready">Setup successful</string>
+    <string name="boot_step_get_started">Get started</string>
+    <string name="boot_skip">Skip</string>
+
+    <!-- Setup & Studio -->
+    <string name="studio_title">ColourBoard Studio</string>
+    <string name="studio_subtitle">ColorOS 17 Glass · Gboard Ergonomics</string>
+    <string name="replay_boot">Replay Intro</string>
+    <string name="step_enable_title">1. Enable ColourBoard</string>
+    <string name="step_enable_desc">Turn on ColourBoard in Android Language &amp; Input settings.</string>
+    <string name="step_enable_action">Open Input Settings</string>
+    <string name="step_switch_title">2. Switch Keyboard</string>
+    <string name="step_switch_desc">Choose ColourBoard from the system input method picker.</string>
+    <string name="step_switch_action">Choose Input Method</string>
+    <string name="step_playground_title">3. Live Typing Playground</string>
+    <string name="step_playground_desc">Test ColourBoard live — try typing \"H\", \"25+75=\", spacebar slide, or swipe-delete!</string>
+    <string name="playground_hint">Tap here to test ColourBoard (try 25+75= or H)…</string>
+
+    <!-- Themes & Visuals -->
+    <string name="section_visuals">Visuals &amp; Glass Surface</string>
+    <string name="theme_light">Light Prism</string>
+    <string name="theme_dark">Obsidian Glow</string>
+    <string name="theme_glass">Frosted Glass</string>
+    <string name="touch_glow_label">Touch Glow Intensity</string>
+    <string name="haptic_strength_label">Master Haptic Strength</string>
+    <string name="number_row_label">Dedicated Number Row (1–0)</string>
+    <string name="master_sound_label">Key Tap Sounds</string>
+    <string name="master_haptic_label">Haptic Vibration Feedback</string>
+
+    <!-- Sound & Haptic Categories -->
+    <string name="section_sound_manager">Per-Category Sound &amp; Haptic Studio</string>
+    <string name="cat_small_keys">Small &amp; Standard Keys</string>
+    <string name="cat_small_keys_desc">Letters Q–P, A–L, Z–M, punctuation &amp; symbols</string>
+    <string name="cat_large_keys">Large &amp; Function Keys</string>
+    <string name="cat_large_keys_desc">Shift, ?123, and Enter action keys</string>
+    <string name="cat_spacebar">Spacebar &amp; Cursor Slide</string>
+    <string name="cat_spacebar_desc">Space tap plus smooth horizontal cursor glide ticks</string>
+    <string name="cat_backspace">Backspace &amp; Word Erase</string>
+    <string name="cat_backspace_desc">Delete tap plus hold-and-slide word erase feedback</string>
+    <string name="cat_emoji_toolbar">Emoji &amp; Toolbar Actions</string>
+    <string name="cat_emoji_toolbar_desc">Emoji, Mic, Clipboard, Undo/Redo, and Edit bar</string>
+
+    <!-- Voice Bridge -->
+    <string name="voice_prompt">Speak to type with ColourBoard…</string>
+    <string name="voice_unavailable">Voice input is unavailable on this device.</string>
+</resources>
