@@ -11,7 +11,10 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.colourboard.ime.ColourBoardBridge
 import com.example.colourboard.ui.boot.ColorOsBootSequenceScreen
@@ -42,11 +45,19 @@ class MainActivity : ComponentActivity() {
             val stage by studioViewModel.onboardingStage.collectAsStateWithLifecycle()
             val isCheckingRoot by studioViewModel.isCheckingRoot.collectAsStateWithLifecycle()
             val lastRootCheck by studioViewModel.lastRootCheck.collectAsStateWithLifecycle()
+            val view = LocalView.current
 
-            ColourBoardTheme {
+            // Entire ColourBoard Studio & onboarding uses the crisp daylight mint-white palette
+            SideEffect {
+                val controller = WindowCompat.getInsetsController(window, view)
+                controller.isAppearanceLightStatusBars = true
+                controller.isAppearanceLightNavigationBars = true
+            }
+
+            ColourBoardTheme(darkTheme = false) {
                 AnimatedContent(
                     targetState = stage,
-                    transitionSpec = { fadeIn(tween(380)).togetherWith(fadeOut(tween(240))) },
+                    transitionSpec = { fadeIn(tween(340)).togetherWith(fadeOut(tween(220))) },
                     label = "colourboard_root_boot_studio"
                 ) { currentStage ->
                     when (currentStage) {
