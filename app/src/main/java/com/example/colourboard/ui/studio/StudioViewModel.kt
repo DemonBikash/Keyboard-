@@ -171,6 +171,35 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun verifyRootConnection() {
+        if (_isCheckingRoot.value) return
+        viewModelScope.launch {
+            _isCheckingRoot.value = true
+            val result = RootManager.checkAndRequestRoot()
+            _lastRootCheck.value = result
+            _isCheckingRoot.value = false
+            if (result.granted) {
+                prefs.saveRootChoice(
+                    mode = RootChoiceMode.ROOT,
+                    enabled = true,
+                    granted = true,
+                    providerLabel = result.provider.displayName
+                )
+                _statusBanner.value = result.message
+                ColourBoardBridge.emitLivePill("Root active (${result.provider.displayName})")
+            } else {
+                prefs.saveRootChoice(
+                    mode = RootChoiceMode.NO_ROOT,
+                    enabled = false,
+                    granted = false,
+                    providerLabel = "None"
+                )
+                _statusBanner.value = result.message
+                ColourBoardBridge.emitLivePill("Root unavailable")
+            }
+        }
+    }
+
     fun reopenRootChoicePage() {
         _lastRootCheck.value = null
         _onboardingStage.value = OnboardingStage.ROOT_CHOICE
@@ -274,6 +303,20 @@ class StudioViewModel(application: Application) : AndroidViewModel(application) 
         prefs.setThemeMode(mode)
         soundHaptic.playKeyFeedback(KeyCategory.EMOJI_TOOLBAR)
         ColourBoardBridge.emitLivePill("Theme: ${mode.label}")
+    }
+
+    fun setDynamicColorEnabled(enabled: Boolean) {
+        prefs.setDynamicColorEnabled(enabled)
+        soundHaptic.playKeyFeedback(KeyCategory.EMOJI_TOOLBAR)
+        ColourBoardBridge.emitLivePill(if (enabled) "Dynamic Color ON" else "Dynamic Color OFF")
+    }
+
+    fun applyGboardSoundToAll() {
+        KeyCategory.entries.forEach { soundHaptic.cleanupCategoryCustomFiles(it) }
+        prefs.applyGboardSoundToAllCategories()
+        soundHaptic.playKeyFeedback(KeyCategory.SMALL_KEYS)
+        _statusBanner.value = "Gboard keypress sound applied to all keys"
+        ColourBoardBridge.emitLivePill("Gboard sound active")
     }
 
     fun setTouchGlowIntensity(value: Float) = prefs.setTouchGlowIntensity(value)

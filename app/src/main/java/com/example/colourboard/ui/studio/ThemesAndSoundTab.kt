@@ -85,6 +85,8 @@ import kotlin.math.roundToInt
 fun ThemesAndSoundTab(
     settings: ColourBoardSettings,
     onThemeSelect: (KeyboardThemeMode) -> Unit,
+    onDynamicColorToggle: (Boolean) -> Unit,
+    onApplyGboardSoundAll: () -> Unit,
     onGlowChange: (Float) -> Unit,
     onHapticStrengthChange: (Float) -> Unit,
     onSoundVolumeChange: (Float) -> Unit,
@@ -147,6 +149,7 @@ fun ThemesAndSoundTab(
                 ThemesFeelList(
                     settings = settings,
                     onThemeSelect = onThemeSelect,
+                    onDynamicColorToggle = onDynamicColorToggle,
                     onGlowChange = onGlowChange,
                     onHapticStrengthChange = onHapticStrengthChange,
                     onSoundVolumeChange = onSoundVolumeChange,
@@ -157,6 +160,7 @@ fun ThemesAndSoundTab(
             } else {
                 SoundStudioList(
                     settings = settings,
+                    onApplyGboardSoundAll = onApplyGboardSoundAll,
                     onSoundToggle = onSoundToggle,
                     onHapticToggle = onHapticToggle,
                     onSelectPreset = onSelectPreset,
@@ -213,6 +217,7 @@ private fun SubTabPill(
 private fun ThemesFeelList(
     settings: ColourBoardSettings,
     onThemeSelect: (KeyboardThemeMode) -> Unit,
+    onDynamicColorToggle: (Boolean) -> Unit,
     onGlowChange: (Float) -> Unit,
     onHapticStrengthChange: (Float) -> Unit,
     onSoundVolumeChange: (Float) -> Unit,
@@ -236,71 +241,117 @@ private fun ThemesFeelList(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Text(
-                        text = "Keyboard Surface Theme",
+                        text = "Keyboard Color & Theme",
                         color = MintInkPrimary,
                         fontFamily = PlusJakartaFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 15.5.sp
                     )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        KeyboardThemeMode.entries.forEach { mode ->
-                            val selected = settings.themeMode == mode
-                            val previewBrush = when (mode) {
-                                KeyboardThemeMode.LIGHT -> Brush.linearGradient(listOf(Color(0xFFF6FAF9), Color(0xFFDFECE9)))
-                                KeyboardThemeMode.DARK -> Brush.linearGradient(listOf(Color(0xFF151E1D), Color(0xFF0C1211)))
-                                KeyboardThemeMode.GLASS -> Brush.linearGradient(listOf(Color(0xFF1B3A3B), Color(0xFF236E63), Color(0xFF2A4B6C)))
-                            }
-                            Surface(
-                                onClick = { onThemeSelect(mode) },
-                                shape = RoundedCornerShape(18.dp),
-                                border = BorderStroke(
-                                    width = if (selected) 2.2.dp else 1.dp,
-                                    color = if (selected) PineTeal else MintHairline
-                                ),
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(98.dp)
-                                    .testTag("theme_option_${mode.id}")
-                            ) {
-                                Box(
+                    KeyboardThemeMode.entries.chunked(3).forEach { rowModes ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        ) {
+                            rowModes.forEach { mode ->
+                                val selected = settings.themeMode == mode
+                                val isLightCard = mode == KeyboardThemeMode.LIGHT ||
+                                    mode == KeyboardThemeMode.MINT_TEAL ||
+                                    mode == KeyboardThemeMode.PRISM_COLOR
+                                val previewBrush = when (mode) {
+                                    KeyboardThemeMode.DYNAMIC -> Brush.linearGradient(listOf(PineTeal, Color(0xFF39B79F), Color(0xFF6BA6FF)))
+                                    KeyboardThemeMode.MINT_TEAL -> Brush.linearGradient(listOf(Color(0xFFE7F5F1), Color(0xFFC1E4DC)))
+                                    KeyboardThemeMode.PRISM_COLOR -> Brush.linearGradient(listOf(Color(0xFFE7E4FF), Color(0xFFF6E2F5)))
+                                    KeyboardThemeMode.LIGHT -> Brush.linearGradient(listOf(Color(0xFFF6FAF9), Color(0xFFD6E4FA)))
+                                    KeyboardThemeMode.DARK -> Brush.linearGradient(listOf(Color(0xFF151E2E), Color(0xFF0A0F19)))
+                                    KeyboardThemeMode.GLASS -> Brush.linearGradient(listOf(Color(0xFF1A2D50), Color(0xFF352259), Color(0xFF4B2157)))
+                                }
+                                Surface(
+                                    onClick = { onThemeSelect(mode) },
+                                    shape = RoundedCornerShape(16.dp),
+                                    border = BorderStroke(
+                                        width = if (selected) 2.2.dp else 1.dp,
+                                        color = if (selected) PineTeal else MintHairline
+                                    ),
                                     modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(previewBrush)
-                                        .padding(10.dp)
+                                        .weight(1f)
+                                        .height(86.dp)
+                                        .testTag("theme_option_${mode.id}")
                                 ) {
-                                    Row(
-                                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                                        modifier = Modifier.align(Alignment.TopStart)
+                                    Box(
+                                        modifier = Modifier
+                                            .fillMaxSize()
+                                            .background(previewBrush)
+                                            .padding(10.dp)
                                     ) {
-                                        repeat(3) { idx ->
-                                            Box(
-                                                modifier = Modifier
-                                                    .size(width = 14.dp, height = 10.dp)
-                                                    .clip(RoundedCornerShape(3.dp))
-                                                    .background(
-                                                        if (mode == KeyboardThemeMode.LIGHT) Color.White
-                                                        else Color.White.copy(alpha = 0.22f + idx * 0.08f)
-                                                    )
-                                            )
+                                        Row(
+                                            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                            modifier = Modifier.align(Alignment.TopStart)
+                                        ) {
+                                            repeat(3) { idx ->
+                                                Box(
+                                                    modifier = Modifier
+                                                        .size(width = 13.dp, height = 9.dp)
+                                                        .clip(RoundedCornerShape(3.dp))
+                                                        .background(
+                                                            if (isLightCard) Color.White
+                                                            else Color.White.copy(alpha = 0.24f + idx * 0.08f)
+                                                        )
+                                                )
+                                            }
                                         }
+                                        Text(
+                                            text = mode.label,
+                                            color = if (isLightCard) MintInkPrimary else Color.White,
+                                            fontFamily = PlusJakartaFontFamily,
+                                            fontWeight = FontWeight.SemiBold,
+                                            fontSize = 11.5.sp,
+                                            maxLines = 1,
+                                            modifier = Modifier.align(Alignment.BottomStart)
+                                        )
                                     }
-                                    Text(
-                                        text = mode.label,
-                                        color = if (mode == KeyboardThemeMode.LIGHT) MintInkPrimary else Color.White,
-                                        fontFamily = PlusJakartaFontFamily,
-                                        fontWeight = FontWeight.SemiBold,
-                                        fontSize = 12.5.sp,
-                                        modifier = Modifier.align(Alignment.BottomStart)
-                                    )
                                 }
                             }
                         }
+                    }
+
+                    HorizontalDivider(color = MintHairline, thickness = 1.dp)
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { onDynamicColorToggle(!settings.dynamicColorEnabled) }
+                            .padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                            Text(
+                                text = "Dynamic Wallpaper Color",
+                                color = MintInkPrimary,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.5.sp
+                            )
+                            Text(
+                                text = "Infuse keyboard accents & Enter key with Material You colors",
+                                color = MintInkSecondary,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Switch(
+                            checked = settings.dynamicColorEnabled,
+                            onCheckedChange = onDynamicColorToggle,
+                            colors = SwitchDefaults.colors(
+                                checkedThumbColor = Color.White,
+                                checkedTrackColor = PineTeal,
+                                uncheckedThumbColor = Color.White,
+                                uncheckedTrackColor = MintDotInactive,
+                                uncheckedBorderColor = Color.Transparent
+                            ),
+                            modifier = Modifier.testTag("themes_toggle_dynamic_color")
+                        )
                     }
                 }
             }
@@ -386,6 +437,7 @@ private fun ThemesFeelList(
 @Composable
 private fun SoundStudioList(
     settings: ColourBoardSettings,
+    onApplyGboardSoundAll: () -> Unit,
     onSoundToggle: (Boolean) -> Unit,
     onHapticToggle: (Boolean) -> Unit,
     onSelectPreset: (KeyCategory, SoundPreset) -> Unit,
@@ -406,49 +458,71 @@ private fun SoundStudioList(
                 color = MintSoftTile,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
+                Column(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
                     Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = PineTeal, modifier = Modifier.size(19.dp))
-                        Text("Sound", color = MintInkPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-                        Switch(
-                            checked = settings.masterSoundEnabled,
-                            onCheckedChange = onSoundToggle,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = PineTeal,
-                                uncheckedThumbColor = Color.White,
-                                uncheckedTrackColor = MintDotInactive,
-                                uncheckedBorderColor = Color.Transparent
-                            ),
-                            modifier = Modifier.testTag("audio_master_sound_switch")
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Filled.VolumeUp, contentDescription = null, tint = PineTeal, modifier = Modifier.size(19.dp))
+                            Text("Sound", color = MintInkPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                            Switch(
+                                checked = settings.masterSoundEnabled,
+                                onCheckedChange = onSoundToggle,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = PineTeal,
+                                    uncheckedThumbColor = Color.White,
+                                    uncheckedTrackColor = MintDotInactive,
+                                    uncheckedBorderColor = Color.Transparent
+                                ),
+                                modifier = Modifier.testTag("audio_master_sound_switch")
+                            )
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Filled.Vibration, contentDescription = null, tint = PineTeal, modifier = Modifier.size(19.dp))
+                            Text("Haptics", color = MintInkPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
+                            Switch(
+                                checked = settings.masterHapticsEnabled,
+                                onCheckedChange = onHapticToggle,
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = Color.White,
+                                    checkedTrackColor = PineTeal,
+                                    uncheckedThumbColor = Color.White,
+                                    uncheckedTrackColor = MintDotInactive,
+                                    uncheckedBorderColor = Color.Transparent
+                                ),
+                                modifier = Modifier.testTag("audio_master_haptic_switch")
+                            )
+                        }
                     }
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+
+                    OutlinedButton(
+                        onClick = onApplyGboardSoundAll,
+                        shape = RoundedCornerShape(50),
+                        border = BorderStroke(1.dp, PineTeal),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(40.dp)
+                            .testTag("sound_studio_apply_gboard_all")
                     ) {
-                        Icon(Icons.Filled.Vibration, contentDescription = null, tint = PineTeal, modifier = Modifier.size(19.dp))
-                        Text("Haptics", color = MintInkPrimary, fontWeight = FontWeight.SemiBold, fontSize = 13.5.sp)
-                        Switch(
-                            checked = settings.masterHapticsEnabled,
-                            onCheckedChange = onHapticToggle,
-                            colors = SwitchDefaults.colors(
-                                checkedThumbColor = Color.White,
-                                checkedTrackColor = PineTeal,
-                                uncheckedThumbColor = Color.White,
-                                uncheckedTrackColor = MintDotInactive,
-                                uncheckedBorderColor = Color.Transparent
-                            ),
-                            modifier = Modifier.testTag("audio_master_haptic_switch")
+                        Text(
+                            text = "Apply Gboard Sound to All Key Categories",
+                            color = PineTeal,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 12.5.sp
                         )
                     }
                 }

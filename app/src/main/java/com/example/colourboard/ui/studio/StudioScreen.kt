@@ -153,6 +153,10 @@ fun ColourBoardStudioScreen(
         )
     }
 
+    LaunchedEffect(showThemesStudio, selectedTab, showInAppDeck) {
+        playgroundController.isActive = !showThemesStudio && selectedTab == 0 && showInAppDeck
+    }
+
     val audioPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -327,6 +331,8 @@ fun ColourBoardStudioScreen(
                     -1 -> ThemesAndSoundTab(
                         settings = settings,
                         onThemeSelect = viewModel::setThemeMode,
+                        onDynamicColorToggle = viewModel::setDynamicColorEnabled,
+                        onApplyGboardSoundAll = viewModel::applyGboardSoundToAll,
                         onGlowChange = viewModel::setTouchGlowIntensity,
                         onHapticStrengthChange = viewModel::setMasterHapticStrength,
                         onSoundVolumeChange = viewModel::setSoundVolume,
@@ -353,7 +359,8 @@ fun ColourBoardStudioScreen(
                         playground = playgroundController,
                         showInAppDeck = showInAppDeck,
                         onToggleInAppDeck = { showInAppDeck = it },
-                        onMiniKeyTap = { viewModel.soundHaptic.playKeyFeedback(KeyCategory.SMALL_KEYS) },
+                        onMiniKeyFeedback = { cat -> viewModel.soundHaptic.playKeyFeedback(cat) },
+                        onSelectTheme = viewModel::setThemeMode,
                         onOpenInputSettings = openInputSettings,
                         onShowInputPicker = showInputPicker,
                         onRootScreenOcr = { openOverlay -> viewModel.runRootScreenOcrTest(openOverlay) },
@@ -383,6 +390,8 @@ fun ColourBoardStudioScreen(
                         isCheckingRoot = isCheckingRoot,
                         isRunningOcr = isRunningOcr,
                         onToggleRoot = viewModel::toggleRootFeaturesInStudio,
+                        onVerifyRoot = viewModel::verifyRootConnection,
+                        onShowInputPicker = showInputPicker,
                         onReopenRootChoice = viewModel::reopenRootChoicePage,
                         onRootAutoSwitchIme = viewModel::rootEnableAndSwitchIme,
                         onRootScreenOcrInstant = { viewModel.runRootScreenOcrTest(openOverlay = false) },
@@ -401,6 +410,8 @@ fun ColourBoardStudioScreen(
                             showInAppDeck = false
                             showThemesStudio = true
                         },
+                        onDynamicColorToggle = viewModel::setDynamicColorEnabled,
+                        onApplyGboardSoundAll = viewModel::applyGboardSoundToAll,
                         onNumberRowToggle = viewModel::setShowNumberRow,
                         onHapticToggle = viewModel::setMasterHapticsEnabled,
                         onSoundToggle = viewModel::setMasterSoundEnabled,

@@ -40,9 +40,16 @@ class RootSystemExtensionBridge(
             return
         }
         scope.launch(Dispatchers.Main.immediate) {
-            val (file, _) = RootManager.captureScreenForOcr(context)
+            val (file, captureMessage) = RootManager.captureScreenForOcr(context)
             if (file == null) {
-                onResult(null)
+                onResult(
+                    OcrExtractionResult(
+                        success = false,
+                        extractedText = "",
+                        textBlocks = emptyList(),
+                        message = captureMessage
+                    )
+                )
                 return@launch
             }
             val ocr = OnDeviceOcrEngine.extractTextFromFile(context, file, deleteAfter = true)

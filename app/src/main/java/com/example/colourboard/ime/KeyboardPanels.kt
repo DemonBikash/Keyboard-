@@ -344,23 +344,43 @@ fun SmartSuggestionAndChipStrip(
                         .testTag("kb_analysis_status_strip")
                 )
             } else {
-                // Samsung-style Squeeze + Blur-In Word Suggestions (unlocked after 1h/5h analysis)
-                Row(
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                // Airy Full-Pill Suggestion Ribbon matching the minimalist bubble keyboard
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = palette.suggestionBg,
+                    border = BorderStroke(0.85.dp, palette.keyBorder),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(36.dp)
                 ) {
-                    uiState.suggestions.forEachIndexed { index, word ->
-                        SamsungBlurSqueezeSuggestionChip(
-                            word = word,
-                            generationKey = "${uiState.suggestionGeneration}_${index}_$word",
-                            isPrimary = index == 0 && uiState.currentWord.isNotEmpty(),
-                            palette = palette,
-                            onClick = { listener.onSuggestionTap(word) },
-                            modifier = Modifier
-                                .weight(1f)
-                                .testTag("kb_suggestion_$index")
-                        )
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        uiState.suggestions.forEachIndexed { index, word ->
+                            if (index > 0) {
+                                Text(
+                                    text = "·",
+                                    color = palette.subText.copy(alpha = 0.55f),
+                                    fontFamily = PlusJakartaFontFamily,
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp
+                                )
+                            }
+                            SamsungBlurSqueezeSuggestionChip(
+                                word = word,
+                                generationKey = "${uiState.suggestionGeneration}_${index}_$word",
+                                isPrimary = index == 0 && uiState.currentWord.isNotEmpty(),
+                                palette = palette,
+                                onClick = { listener.onSuggestionTap(word) },
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .testTag("kb_suggestion_$index")
+                            )
+                        }
                     }
                 }
             }
@@ -375,20 +395,18 @@ private fun AnalysisModeStatusStrip(
     modifier: Modifier = Modifier
 ) {
     Surface(
-        shape = RoundedCornerShape(12.dp),
+        shape = RoundedCornerShape(50),
         color = palette.suggestionBg,
         border = BorderStroke(
             width = 0.85.dp,
-            brush = Brush.horizontalGradient(
-                listOf(PrismCyan.copy(alpha = 0.45f), PrismViolet.copy(alpha = 0.45f))
-            )
+            color = palette.keyBorder
         ),
-        modifier = modifier.height(34.dp)
+        modifier = modifier.height(36.dp)
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .padding(horizontal = 14.dp, vertical = 4.dp),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -491,11 +509,11 @@ private fun SamsungBlurSqueezeSuggestionChip(
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(12.dp),
-        color = if (isPrimary) palette.accentChipBg else palette.suggestionBg,
-        border = if (isPrimary) BorderStroke(1.dp, PrismCyan.copy(alpha = 0.45f)) else null,
+        shape = RoundedCornerShape(50),
+        color = if (isPrimary) palette.accentChipBg else Color.Transparent,
+        border = if (isPrimary) BorderStroke(0.9.dp, palette.glowPrimary.copy(alpha = 0.45f)) else null,
         modifier = modifier
-            .height(34.dp)
+            .height(28.dp)
             .graphicsLayer {
                 scaleX = scaleXAnim.value
                 scaleY = scaleYAnim.value
@@ -512,7 +530,7 @@ private fun SamsungBlurSqueezeSuggestionChip(
                 color = if (isPrimary) palette.accentChipText else palette.keyText,
                 fontFamily = PlusJakartaFontFamily,
                 fontWeight = if (isPrimary) FontWeight.Bold else FontWeight.Medium,
-                fontSize = 13.5.sp,
+                fontSize = 13.sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

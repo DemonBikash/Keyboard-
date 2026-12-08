@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Handler
 import android.os.Looper
 import android.provider.MediaStore
+import android.text.InputType
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
@@ -210,8 +211,9 @@ class ColourBoardInputMethodService :
             decor.setViewTreeViewModelStoreOwner(this)
             decor.setViewTreeSavedStateRegistryOwner(this)
         }
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_START)
-        lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        if (lifecycleRegistry.currentState != Lifecycle.State.DESTROYED) {
+            lifecycleRegistry.currentState = Lifecycle.State.RESUMED
+        }
 
         return ComposeView(this).apply {
             setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
@@ -243,11 +245,32 @@ class ColourBoardInputMethodService :
         clipboardStore.reload()
         typingAnalyzer.reload()
         refreshTextContext()
-        val shouldCap = info != null && (info.initialCapsMode != 0 || (currentInputConnection?.getTextBeforeCursor(2, 0)?.isNullOrEmpty() == true))
+
+        val inputType = info?.inputType ?: 0
+        val inputClass = inputType and InputType.TYPE_MASK_CLASS
+        val inputVariation = inputType and InputType.TYPE_MASK_VARIATION
+        val isNumericField = inputClass == InputType.TYPE_CLASS_NUMBER || inputClass == InputType.TYPE_CLASS_PHONE
+        val isNoAutoCapVariation = inputClass == InputType.TYPE_CLASS_TEXT && (
+            inputVariation == InputType.TYPE_TEXT_VARIATION_URI ||
+                inputVariation == InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS ||
+                inputVariation == InputType.TYPE_TEXT_VARIATION_WEB_EMAIL_ADDRESS ||
+                inputVariation == InputType.TYPE_TEXT_VARIATION_PASSWORD ||
+                inputVariation == InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                inputVariation == InputType.TYPE_TEXT_VARIATION_WEB_PASSWORD
+            )
+        val shouldCap = !isNumericField && !isNoAutoCapVariation && info != null && info.initialCapsMode != 0
+
         uiState.update {
+            val nextShift = when {
+                isNumericField || isNoAutoCapVariation -> ShiftState.OFF
+                shouldCap && it.shiftState != ShiftState.CAPS_LOCK -> ShiftState.ONCE
+                !shouldCap && it.shiftState == ShiftState.ONCE -> ShiftState.OFF
+                else -> it.shiftState
+            }
             it.copy(
                 activePanel = ActiveKeyboardPanel.KEYS,
-                shiftState = if (shouldCap && it.shiftState != ShiftState.CAPS_LOCK) ShiftState.ONCE else it.shiftState
+                layer = if (isNumericField) KeyboardLayer.SYMBOLS_1 else KeyboardLayer.QWERTY,
+                shiftState = nextShift
             )
         }
         if (!typingAnalyzer.getStatus().isPredictionsUnlocked) {
@@ -257,8 +280,8 @@ class ColourBoardInputMethodService :
 
     override fun onWindowShown() {
         super.onWindowShown()
-        if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.CREATED)) {
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_RESUME)
+        if (lifecycleRegistry.currentState != Lifecycle.State.DESTROYED) {
+            lifecycleRegistry.currentState = Lifecycle.State.RESUMED
         }
     }
 
@@ -266,7 +289,7 @@ class ColourBoardInputMethodService :
         super.onWindowHidden()
         backspaceSwipeAnchorEnd = -1
         if (lifecycleRegistry.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-            lifecycleRegistry.handleLifecycleEvent(Lifecycle.Event.ON_PAUSE)
+            lifecycleRegistry.currentState = Lifecycle.State.STARTED
         }
     }
 
@@ -723,11 +746,11 @@ class ColourBoardInputMethodService :
             }
         } else {
             showLivePill("OCR scanning screen…")
-            rootExtension.requestEnhancedCapture { extracted ->
-                if (!extracted.isNullOrBlank()) {
+            rootExtension.requestStructuredCapture { result ->
+                if (result != null && result.success && result.extractedText.isNotBlank()) {
                     showLivePill("OCR copied · Tap to paste")
                 } else {
-                    showLivePill("No text found")
+                    showLivePill(result?.message ?: "No text found")
                 }
             }
         }

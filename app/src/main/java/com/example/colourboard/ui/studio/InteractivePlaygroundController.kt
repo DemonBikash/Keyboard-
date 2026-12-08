@@ -60,6 +60,7 @@ class InteractivePlaygroundController(
     private val rootExtension = RootSystemExtensionBridge(context, prefs, clipboardStore, scope)
     private var livePillJob: Job? = null
     private var backspaceAnchorCursor: Int = -1
+    var isActive: Boolean = false
 
     init {
         scope.launch {
@@ -74,6 +75,7 @@ class InteractivePlaygroundController(
         }
         scope.launch {
             ColourBoardBridge.voiceResults.collect { spoken ->
+                if (!isActive) return@collect
                 spoken.split(Regex("\\s+")).forEach { typingAnalyzer.recordTypedWord(it) }
                 insertAtCursor("$spoken ")
                 showLivePill("Voice typed")
@@ -340,7 +342,11 @@ class InteractivePlaygroundController(
         soundHaptic.playKeyFeedback(KeyCategory.EMOJI_TOOLBAR)
         showLivePill("Listening…")
         val intent = Intent(context, VoiceInputBridgeActivity::class.java)
-        context.startActivity(intent)
+        if (context !is android.app.Activity) {
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(intent) }
+            .onFailure { showLivePill("Voice unavailable") }
     }
 
     override fun onUndoTap() {
@@ -483,11 +489,11 @@ class InteractivePlaygroundController(
             }
         } else {
             showLivePill("OCR scanning screen…")
-            rootExtension.requestEnhancedCapture { extracted ->
-                if (!extracted.isNullOrBlank()) {
+            rootExtension.requestStructuredCapture { result ->
+                if (result != null && result.success && result.extractedText.isNotBlank()) {
                     showLivePill("OCR copied · Tap to paste")
                 } else {
-                    showLivePill("No text found")
+                    showLivePill(result?.message ?: "No text found")
                 }
             }
         }

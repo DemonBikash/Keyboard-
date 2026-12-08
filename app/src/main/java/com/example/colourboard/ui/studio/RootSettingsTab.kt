@@ -65,6 +65,8 @@ fun RootSettingsTab(
     isCheckingRoot: Boolean,
     isRunningOcr: Boolean,
     onToggleRoot: (Boolean) -> Unit,
+    onVerifyRoot: () -> Unit,
+    onShowInputPicker: () -> Unit,
     onReopenRootChoice: () -> Unit,
     onRootAutoSwitchIme: () -> Unit,
     onRootScreenOcrInstant: () -> Unit,
@@ -137,29 +139,31 @@ fun RootSettingsTab(
                         fontSize = 16.sp
                     )
                     Surface(
+                        onClick = onVerifyRoot,
+                        enabled = !isCheckingRoot,
                         shape = RoundedCornerShape(50),
                         color = if (rootActive) PineTealLight else MintChipBg,
                         modifier = Modifier.testTag("root_status_badge")
                     ) {
                         Text(
                             text = when {
-                                isCheckingRoot -> "Checking…"
-                                rootActive -> "Connected · ${settings.rootProviderLabel}"
-                                else -> "Not connected"
+                                isCheckingRoot -> "Checking su…"
+                                rootActive -> "Connected · ${settings.rootProviderLabel} · Verify"
+                                else -> "Not connected · Tap to check"
                             },
                             color = if (rootActive) PineTeal else MintInkSecondary,
                             fontFamily = PlusJakartaFontFamily,
                             fontWeight = FontWeight.Medium,
                             fontSize = 12.sp,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
                         )
                     }
                 }
                 Text(
                     text = if (rootActive) {
-                        "Root permission active via ${settings.rootProviderLabel}. Superuser controls unlocked."
+                        "Root permission active via ${settings.rootProviderLabel}. Tap badge to re-verify su."
                     } else {
-                        "Connect a rooted device (Magisk, KernelSU, APatch) to unlock controls."
+                        "Connect a rooted device (KernelSU-Next, KernelSU, Magisk, APatch) to unlock controls."
                     },
                     color = MintInkSecondary,
                     fontFamily = PlusJakartaFontFamily,
@@ -230,7 +234,9 @@ fun RootSettingsTab(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clickable(enabled = rootActive) { onRootAutoSwitchIme() }
+                            .clickable(enabled = rootActive) {
+                                if (imeIsDefault) onShowInputPicker() else onRootAutoSwitchIme()
+                            }
                             .padding(horizontal = 18.dp, vertical = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.SpaceBetween
@@ -245,7 +251,11 @@ fun RootSettingsTab(
                             )
                             Spacer(modifier = Modifier.height(2.dp))
                             Text(
-                                text = "Enable and switch default IME instantly via su",
+                                text = if (imeIsDefault) {
+                                    "ColourBoard is active · Tap to switch keyboard"
+                                } else {
+                                    "Enable and switch default IME instantly via su"
+                                },
                                 color = MintInkSecondary,
                                 fontFamily = PlusJakartaFontFamily,
                                 fontSize = 12.5.sp
@@ -253,7 +263,10 @@ fun RootSettingsTab(
                         }
                         Switch(
                             checked = rootActive && imeIsDefault,
-                            onCheckedChange = { if (rootActive) onRootAutoSwitchIme() },
+                            onCheckedChange = { wantEnable ->
+                                if (!rootActive) return@Switch
+                                if (wantEnable) onRootAutoSwitchIme() else onShowInputPicker()
+                            },
                             enabled = rootActive,
                             colors = SwitchDefaults.colors(
                                 checkedThumbColor = Color.White,

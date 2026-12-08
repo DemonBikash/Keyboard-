@@ -84,15 +84,23 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.dynamicDarkColorScheme
+import androidx.compose.material3.dynamicLightColorScheme
+import androidx.compose.ui.platform.LocalContext
 import com.example.colourboard.data.AutoClearTimer
 import com.example.colourboard.data.ClipboardEntry
 import com.example.colourboard.data.ColourBoardSettings
 import com.example.colourboard.data.KeyboardThemeMode
 import com.example.colourboard.engine.SwipeTypingEngine
 import com.example.ui.theme.FredokaFontFamily
+import com.example.ui.theme.PineTeal
+import com.example.ui.theme.PineTealDark
 import com.example.ui.theme.PlusJakartaFontFamily
 import com.example.ui.theme.PrismBlue
 import com.example.ui.theme.PrismCyan
+import com.example.ui.theme.PrismMint
 import com.example.ui.theme.PrismPink
 import com.example.ui.theme.PrismViolet
 import kotlinx.coroutines.delay
@@ -113,62 +121,231 @@ data class KeyboardThemePalette(
     val livePillBg: Color,
     val livePillText: Color,
     val glowPrimary: Color,
-    val glowSecondary: Color
+    val glowSecondary: Color,
+    val enterStart: Color = PrismCyan,
+    val enterEnd: Color = PrismPink,
+    val enterText: Color = Color.White
 )
 
-fun paletteForTheme(mode: KeyboardThemeMode): KeyboardThemePalette = when (mode) {
-    KeyboardThemeMode.LIGHT -> KeyboardThemePalette(
-        deckTop = Color(0xFFEAF0F9),
-        deckBottom = Color(0xFFDFE8F5),
+@Composable
+fun rememberKeyboardThemePalette(
+    mode: KeyboardThemeMode,
+    dynamicColorEnabled: Boolean = true
+): KeyboardThemePalette {
+    val context = LocalContext.current
+    val systemDark = isSystemInDarkTheme()
+
+    // Real Android 12+ Material You Dynamic Color synced to device wallpaper
+    if (mode == KeyboardThemeMode.DYNAMIC && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        val scheme = remember(context, systemDark) {
+            if (systemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        return remember(scheme, systemDark) {
+            if (systemDark) {
+                KeyboardThemePalette(
+                    deckTop = scheme.surfaceContainerLowest,
+                    deckBottom = scheme.surfaceContainerLow,
+                    keyBg = scheme.surfaceContainerHigh,
+                    keyBorder = scheme.outlineVariant.copy(alpha = 0.55f),
+                    functionKeyBg = scheme.secondaryContainer.copy(alpha = 0.72f),
+                    keyText = scheme.onSurface,
+                    subText = scheme.onSurfaceVariant,
+                    suggestionBg = scheme.surfaceContainer,
+                    accentChipBg = scheme.primaryContainer,
+                    accentChipText = scheme.onPrimaryContainer,
+                    livePillBg = scheme.inverseSurface,
+                    livePillText = scheme.inverseOnSurface,
+                    glowPrimary = scheme.primary,
+                    glowSecondary = scheme.tertiary,
+                    enterStart = scheme.primary,
+                    enterEnd = scheme.tertiary,
+                    enterText = scheme.onPrimary
+                )
+            } else {
+                KeyboardThemePalette(
+                    deckTop = scheme.surfaceContainerLowest,
+                    deckBottom = scheme.surfaceContainerLow,
+                    keyBg = Color.White,
+                    keyBorder = scheme.outlineVariant.copy(alpha = 0.72f),
+                    functionKeyBg = scheme.secondaryContainer.copy(alpha = 0.55f),
+                    keyText = scheme.onSurface,
+                    subText = scheme.onSurfaceVariant,
+                    suggestionBg = scheme.surfaceContainerHigh.copy(alpha = 0.78f),
+                    accentChipBg = scheme.primaryContainer,
+                    accentChipText = scheme.onPrimaryContainer,
+                    livePillBg = scheme.inverseSurface,
+                    livePillText = scheme.inverseOnSurface,
+                    glowPrimary = scheme.primary,
+                    glowSecondary = scheme.tertiary,
+                    enterStart = scheme.primary,
+                    enterEnd = scheme.tertiary,
+                    enterText = scheme.onPrimary
+                )
+            }
+        }
+    }
+
+    val base = remember(mode, systemDark) { paletteForTheme(mode, systemDark) }
+    if (dynamicColorEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && mode != KeyboardThemeMode.MINT_TEAL && mode != KeyboardThemeMode.PRISM_COLOR) {
+        val scheme = remember(context, systemDark) {
+            if (systemDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+        }
+        return remember(base, scheme) {
+            base.copy(
+                accentChipBg = scheme.primaryContainer,
+                accentChipText = scheme.onPrimaryContainer,
+                glowPrimary = scheme.primary,
+                glowSecondary = scheme.tertiary,
+                enterStart = scheme.primary,
+                enterEnd = scheme.tertiary,
+                enterText = scheme.onPrimary
+            )
+        }
+    }
+    return base
+}
+
+fun paletteForTheme(mode: KeyboardThemeMode, systemDark: Boolean = false): KeyboardThemePalette = when (mode) {
+    KeyboardThemeMode.DYNAMIC -> if (systemDark) {
+        KeyboardThemePalette(
+            deckTop = Color(0xFF101918),
+            deckBottom = Color(0xFF0C1413),
+            keyBg = Color(0xFF1A2826),
+            keyBorder = Color(0x408CE0D1),
+            functionKeyBg = Color(0xFF203834),
+            keyText = Color(0xFFEAF7F5),
+            subText = Color(0xFF9AC0B8),
+            suggestionBg = Color(0xFF172523),
+            accentChipBg = Color(0xFF1E4E46),
+            accentChipText = Color(0xFFBDF5EA),
+            livePillBg = Color(0xFF236E63),
+            livePillText = Color.White,
+            glowPrimary = PrismMint,
+            glowSecondary = PrismCyan,
+            enterStart = PineTeal,
+            enterEnd = Color(0xFF2CA58D),
+            enterText = Color.White
+        )
+    } else {
+        KeyboardThemePalette(
+            deckTop = Color(0xFFFFFFFF),
+            deckBottom = Color(0xFFF6FAF9),
+            keyBg = Color(0xFFFFFFFF),
+            keyBorder = Color(0xFFD5E2DF),
+            functionKeyBg = Color(0xFFEBF3F1),
+            keyText = Color(0xFF122321),
+            subText = Color(0xFF566B67),
+            suggestionBg = Color(0xFFEDF4F2),
+            accentChipBg = Color(0xFFD5EFE8),
+            accentChipText = PineTealDark,
+            livePillBg = PineTeal,
+            livePillText = Color.White,
+            glowPrimary = PineTeal,
+            glowSecondary = Color(0xFF2FA38F),
+            enterStart = PineTeal,
+            enterEnd = Color(0xFF2D8C7E),
+            enterText = Color.White
+        )
+    }
+    KeyboardThemeMode.MINT_TEAL -> KeyboardThemePalette(
+        deckTop = Color(0xFFFFFFFF),
+        deckBottom = Color(0xFFF4FAF8),
         keyBg = Color(0xFFFFFFFF),
-        keyBorder = Color(0x160F172A),
-        functionKeyBg = Color(0xFFD5E1F2),
+        keyBorder = Color(0xFFD3E3DF),
+        functionKeyBg = Color(0xFFEAF3F1),
+        keyText = Color(0xFF122321),
+        subText = Color(0xFF4F6B66),
+        suggestionBg = Color(0xFFEDF5F3),
+        accentChipBg = Color(0xFFD2EFE7),
+        accentChipText = PineTealDark,
+        livePillBg = PineTeal,
+        livePillText = Color.White,
+        glowPrimary = PineTeal,
+        glowSecondary = Color(0xFF2FA38F),
+        enterStart = PineTeal,
+        enterEnd = Color(0xFF2B8E7F),
+        enterText = Color.White
+    )
+    KeyboardThemeMode.PRISM_COLOR -> KeyboardThemePalette(
+        deckTop = Color(0xFFFCFBFF),
+        deckBottom = Color(0xFFF6F1FC),
+        keyBg = Color(0xFFFFFFFF),
+        keyBorder = Color(0xFFDCD6F5),
+        functionKeyBg = Color(0xFFEEEAFE),
+        keyText = Color(0xFF1A1633),
+        subText = Color(0xFF61598A),
+        suggestionBg = Color(0xFFF1EDFE),
+        accentChipBg = Color(0xFFE1DAFF),
+        accentChipText = Color(0xFF3A258C),
+        livePillBg = Color(0xFF251D4A),
+        livePillText = Color.White,
+        glowPrimary = PrismViolet,
+        glowSecondary = PrismPink,
+        enterStart = PrismCyan,
+        enterEnd = PrismPink,
+        enterText = Color.White
+    )
+    KeyboardThemeMode.LIGHT -> KeyboardThemePalette(
+        deckTop = Color(0xFFFFFFFF),
+        deckBottom = Color(0xFFF2F6FD),
+        keyBg = Color(0xFFFFFFFF),
+        keyBorder = Color(0xFFD5E1F4),
+        functionKeyBg = Color(0xFFE8F0FC),
         keyText = Color(0xFF101624),
-        subText = Color(0xFF60708B),
-        suggestionBg = Color(0xBFFFFFFF),
-        accentChipBg = Color(0xFFDAEFFF),
+        subText = Color(0xFF56688A),
+        suggestionBg = Color(0xFFECF2FC),
+        accentChipBg = Color(0xFFD5E8FF),
         accentChipText = Color(0xFF0A3A70),
         livePillBg = Color(0xFF111827),
         livePillText = Color(0xFFFFFFFF),
-        glowPrimary = PrismCyan,
-        glowSecondary = PrismViolet
+        glowPrimary = PrismBlue,
+        glowSecondary = PrismCyan,
+        enterStart = PrismBlue,
+        enterEnd = PrismViolet,
+        enterText = Color.White
     )
     KeyboardThemeMode.DARK -> KeyboardThemePalette(
-        deckTop = Color(0xFF0E1422),
-        deckBottom = Color(0xFF090D17),
-        keyBg = Color(0xFF1A2236),
-        keyBorder = Color(0x28FFFFFF),
-        functionKeyBg = Color(0xFF24304B),
+        deckTop = Color(0xFF101624),
+        deckBottom = Color(0xFF0A0F1A),
+        keyBg = Color(0xFF1B2438),
+        keyBorder = Color(0x3D64B5F6),
+        functionKeyBg = Color(0xFF22304C),
         keyText = Color(0xFFF3F6FF),
-        subText = Color(0xFF8C9BB8),
-        suggestionBg = Color(0xFF182033),
-        accentChipBg = Color(0xFF1B365D),
+        subText = Color(0xFF8EA1C4),
+        suggestionBg = Color(0xFF172033),
+        accentChipBg = Color(0xFF1B3A63),
         accentChipText = Color(0xFFBBE4FF),
         livePillBg = Color(0xFF1D2842),
         livePillText = Color(0xFFF8FAFF),
         glowPrimary = PrismCyan,
-        glowSecondary = PrismPink
+        glowSecondary = PrismPink,
+        enterStart = PrismCyan,
+        enterEnd = PrismViolet,
+        enterText = Color.White
     )
     KeyboardThemeMode.GLASS -> KeyboardThemePalette(
-        deckTop = Color(0xE8131D33),
-        deckBottom = Color(0xF01C1938),
+        deckTop = Color(0xEB14233C),
+        deckBottom = Color(0xF2231B44),
         keyBg = Color(0x36FFFFFF),
-        keyBorder = Color(0x42FFFFFF),
-        functionKeyBg = Color(0x4A6378A8),
+        keyBorder = Color(0x52FFFFFF),
+        functionKeyBg = Color(0x4A4A6FA5),
         keyText = Color(0xFFFFFFFF),
         subText = Color(0xFFC7D4F0),
-        suggestionBg = Color(0x26FFFFFF),
-        accentChipBg = Color(0x4538B6FF),
+        suggestionBg = Color(0x2AFFFFFF),
+        accentChipBg = Color(0x4D38B6FF),
         accentChipText = Color(0xFFFFFFFF),
         livePillBg = Color(0xEB0E172A),
         livePillText = Color(0xFFFFFFFF),
         glowPrimary = PrismCyan,
-        glowSecondary = PrismPink
+        glowSecondary = PrismPink,
+        enterStart = PrismCyan,
+        enterEnd = PrismPink,
+        enterText = Color.White
     )
 }
 
 /**
- * Complete Gboard-ergonomic, ColorOS 17 styled ColourBoard Keyboard Root composable.
+ * Complete Gboard-ergonomic, Dynamic Color & ColorOS 17 styled ColourBoard Keyboard Root composable.
  * Features exact under-finger touch glow, continuous glide/swipe typing with glowing prism trail,
  * Gboard-style backspace word-selection swipe, OCR block selection overlay, and smooth animations.
  */
@@ -182,7 +359,10 @@ fun ColourBoardKeyboardRoot(
     applyNavBarInsets: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val palette = remember(settings.themeMode) { paletteForTheme(settings.themeMode) }
+    val palette = rememberKeyboardThemePalette(
+        mode = settings.themeMode,
+        dynamicColorEnabled = settings.dynamicColorEnabled
+    )
     val scope = rememberCoroutineScope()
 
     // Exact deck-relative coordinates for ambient touch glow pulse
@@ -199,11 +379,13 @@ fun ColourBoardKeyboardRoot(
         }
     }
 
+    val deckShape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
     val containerMod = modifier
         .fillMaxWidth()
         .onGloballyPositioned { coords ->
             deckWindowOrigin = coords.positionInWindow()
         }
+        .clip(deckShape)
         .background(
             Brush.verticalGradient(
                 colors = listOf(palette.deckTop, palette.deckBottom)
@@ -467,8 +649,8 @@ private fun KeyboardToolbarRow(
             Surface(
                 onClick = { listener.onMicTap() },
                 shape = CircleShape,
-                color = PrismCyan.copy(alpha = 0.18f),
-                border = BorderStroke(1.dp, PrismCyan.copy(alpha = 0.45f)),
+                color = palette.glowPrimary.copy(alpha = 0.16f),
+                border = BorderStroke(1.dp, palette.glowPrimary.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .height(30.dp)
                     .testTag("kb_toolbar_mic")
@@ -481,7 +663,7 @@ private fun KeyboardToolbarRow(
                     Icon(
                         imageVector = Icons.Filled.Mic,
                         contentDescription = "Voice input",
-                        tint = PrismCyan,
+                        tint = palette.glowPrimary,
                         modifier = Modifier.size(16.dp)
                     )
                     Text(
@@ -513,7 +695,7 @@ private fun ToolbarIconBtn(
         modifier = Modifier
             .size(34.dp)
             .clip(CircleShape)
-            .background(if (active) PrismCyan.copy(alpha = 0.22f) else Color.Transparent)
+            .background(if (active) palette.glowPrimary.copy(alpha = 0.16f) else Color.Transparent)
             .testTag(tag)
     ) {
         Icon(
@@ -521,10 +703,10 @@ private fun ToolbarIconBtn(
             contentDescription = contentDesc,
             tint = when {
                 !enabled -> palette.subText.copy(alpha = 0.35f)
-                active -> PrismCyan
-                else -> palette.keyText.copy(alpha = 0.88f)
+                active -> palette.glowPrimary
+                else -> palette.keyText.copy(alpha = 0.84f)
             },
-            modifier = Modifier.size(19.dp)
+            modifier = Modifier.size(18.5.dp)
         )
     }
 }
@@ -537,15 +719,14 @@ private fun MainKeysDeck(
     listener: KeyboardActionListener,
     onGlowAtWindow: (Offset) -> Unit
 ) {
-    val isUpper = uiState.shiftState != ShiftState.OFF
-    val rowSpacing = 6.dp
+    val rowSpacing = 7.dp
     val keySpacing = 4.5.dp
-    val keyHeight = if (settings.showNumberRow && uiState.layer == KeyboardLayer.QWERTY) 44.dp else 48.dp
+    val keyHeight = if (settings.showNumberRow && uiState.layer == KeyboardLayer.QWERTY) 43.dp else 47.dp
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 5.dp),
+            .padding(horizontal = 7.dp),
         verticalArrangement = Arrangement.spacedBy(rowSpacing)
     ) {
         // Optional Number Row (1-0) on QWERTY
@@ -635,12 +816,12 @@ private fun MainKeysDeck(
                 modifier = Modifier.weight(0.85f)
             )
 
-            // Emoji quick key
+            // Emoji quick pill key
             Surface(
                 onClick = { listener.onSwitchPanel(ActiveKeyboardPanel.EMOJI) },
-                shape = RoundedCornerShape(10.dp),
+                shape = RoundedCornerShape(50),
                 color = palette.functionKeyBg,
-                border = BorderStroke(0.8.dp, palette.keyBorder),
+                border = BorderStroke(0.95.dp, palette.keyBorder),
                 modifier = Modifier
                     .weight(0.95f)
                     .height(keyHeight)
@@ -651,7 +832,7 @@ private fun MainKeysDeck(
                         imageVector = Icons.Filled.EmojiEmotions,
                         contentDescription = "Open emojis",
                         tint = palette.keyText,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -680,9 +861,10 @@ private fun MainKeysDeck(
                 modifier = Modifier.weight(0.85f)
             )
 
-            // Vibrant ColorOS Gradient Enter Pill
+            // Vibrant Theme-Matched Gradient Enter Pill
             EnterActionKey(
                 height = keyHeight,
+                palette = palette,
                 glowIntensity = settings.touchGlowIntensity,
                 onEnterTap = { listener.onEnterTap() },
                 modifier = Modifier.weight(1.45f)
@@ -1100,8 +1282,9 @@ private fun QwertyLetterKeyVisual(
     onReportRect: (Rect) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val pillShape = RoundedCornerShape(50)
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.93f else 1f,
+        targetValue = if (pressed) 0.91f else 1f,
         animationSpec = spring(dampingRatio = 0.56f, stiffness = Spring.StiffnessHigh),
         label = "qwerty_key_scale_$primary"
     )
@@ -1125,17 +1308,17 @@ private fun QwertyLetterKeyVisual(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(10.dp))
+            .clip(pillShape)
             .background(palette.keyBg),
         contentAlignment = Alignment.Center
     ) {
-        val glowAlpha = if (pressed) (0.58f * glowIntensity).coerceIn(0f, 0.88f) else 0f
+        val glowAlpha = if (pressed) (0.62f * glowIntensity).coerceIn(0f, 0.90f) else 0f
         Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = if (pressed) palette.glowPrimary.copy(alpha = 0.24f * glowIntensity) else Color.Transparent,
+            shape = pillShape,
+            color = if (pressed) palette.glowPrimary.copy(alpha = 0.18f * glowIntensity) else Color.Transparent,
             border = BorderStroke(
-                width = if (pressed) 1.35.dp else 0.75.dp,
-                color = if (pressed) palette.glowPrimary.copy(alpha = glowAlpha.coerceAtLeast(0.28f)) else palette.keyBorder
+                width = if (pressed) 1.4.dp else 0.95.dp,
+                color = if (pressed) palette.glowPrimary.copy(alpha = glowAlpha.coerceAtLeast(0.32f)) else palette.keyBorder
             ),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -1143,21 +1326,21 @@ private fun QwertyLetterKeyVisual(
                 if (!subHint.isNullOrEmpty()) {
                     Text(
                         text = subHint,
-                        color = if (holdingSymbol) PrismCyan else palette.subText.copy(alpha = 0.72f),
+                        color = if (holdingSymbol) palette.glowPrimary else palette.subText.copy(alpha = 0.58f),
                         fontFamily = PlusJakartaFontFamily,
                         fontWeight = if (holdingSymbol) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = if (holdingSymbol) 11.sp else 9.sp,
+                        fontSize = if (holdingSymbol) 10.5.sp else 8.5.sp,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 2.dp, end = 4.dp)
+                            .padding(top = 3.dp, end = 6.dp)
                     )
                 }
                 Text(
                     text = if (holdingSymbol && !subHint.isNullOrEmpty()) subHint else displayLabel,
-                    color = if (holdingSymbol) PrismCyan else palette.keyText,
-                    fontFamily = FredokaFontFamily,
+                    color = if (holdingSymbol) palette.glowPrimary else palette.keyText,
+                    fontFamily = PlusJakartaFontFamily,
                     fontWeight = FontWeight.Medium,
-                    fontSize = 19.sp,
+                    fontSize = 18.sp,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -1286,8 +1469,9 @@ private fun GlowKeyCap(
     var pressed by remember { mutableStateOf(false) }
     var holdingSymbol by remember { mutableStateOf(false) }
     var keyWindowOrigin by remember { mutableStateOf(Offset.Zero) }
+    val pillShape = RoundedCornerShape(50)
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.93f else 1f,
+        targetValue = if (pressed) 0.91f else 1f,
         animationSpec = spring(dampingRatio = 0.55f, stiffness = Spring.StiffnessHigh),
         label = "key_scale"
     )
@@ -1303,7 +1487,7 @@ private fun GlowKeyCap(
                 scaleX = scale
                 scaleY = scale
             }
-            .clip(RoundedCornerShape(10.dp))
+            .clip(pillShape)
             .background(if (isFunction) palette.functionKeyBg else palette.keyBg)
             .pointerInput(label, subHint, onTap, onQuickHold) {
                 awaitEachGesture {
@@ -1341,13 +1525,13 @@ private fun GlowKeyCap(
             },
         contentAlignment = Alignment.Center
     ) {
-        val glowAlpha = if (pressed) (0.55f * glowIntensity).coerceIn(0f, 0.85f) else 0f
+        val glowAlpha = if (pressed) (0.58f * glowIntensity).coerceIn(0f, 0.88f) else 0f
         Surface(
-            shape = RoundedCornerShape(10.dp),
-            color = if (pressed) palette.glowPrimary.copy(alpha = 0.22f * glowIntensity) else Color.Transparent,
+            shape = pillShape,
+            color = if (pressed) palette.glowPrimary.copy(alpha = 0.18f * glowIntensity) else Color.Transparent,
             border = BorderStroke(
-                width = if (pressed) 1.3.dp else 0.75.dp,
-                color = if (pressed) palette.glowPrimary.copy(alpha = glowAlpha.coerceAtLeast(0.25f)) else palette.keyBorder
+                width = if (pressed) 1.35.dp else 0.95.dp,
+                color = if (pressed) palette.glowPrimary.copy(alpha = glowAlpha.coerceAtLeast(0.28f)) else palette.keyBorder
             ),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -1355,21 +1539,21 @@ private fun GlowKeyCap(
                 if (!subHint.isNullOrEmpty()) {
                     Text(
                         text = subHint,
-                        color = if (holdingSymbol) PrismCyan else palette.subText.copy(alpha = 0.72f),
+                        color = if (holdingSymbol) palette.glowPrimary else palette.subText.copy(alpha = 0.62f),
                         fontFamily = PlusJakartaFontFamily,
                         fontWeight = if (holdingSymbol) FontWeight.Bold else FontWeight.Medium,
-                        fontSize = if (holdingSymbol) 11.sp else 9.sp,
+                        fontSize = if (holdingSymbol) 10.5.sp else 8.5.sp,
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(top = 2.dp, end = 4.dp)
+                            .padding(top = 3.dp, end = 6.dp)
                     )
                 }
                 Text(
                     text = if (holdingSymbol && !subHint.isNullOrEmpty()) subHint else label,
-                    color = if (holdingSymbol) PrismCyan else palette.keyText,
-                    fontFamily = if (isFunction) PlusJakartaFontFamily else FredokaFontFamily,
+                    color = if (holdingSymbol) palette.glowPrimary else palette.keyText,
+                    fontFamily = PlusJakartaFontFamily,
                     fontWeight = if (isFunction) FontWeight.SemiBold else FontWeight.Medium,
-                    fontSize = if (isFunction) 13.sp else 19.sp,
+                    fontSize = if (isFunction) 12.5.sp else 17.sp,
                     modifier = Modifier.align(Alignment.Center)
                 )
             }
@@ -1391,8 +1575,8 @@ private fun ShiftFunctionKey(
     val active = shiftState != ShiftState.OFF
     val bg = when (shiftState) {
         ShiftState.OFF -> palette.functionKeyBg
-        ShiftState.ONCE -> PrismCyan.copy(alpha = 0.28f)
-        ShiftState.CAPS_LOCK -> PrismViolet.copy(alpha = 0.40f)
+        ShiftState.ONCE -> palette.accentChipBg
+        ShiftState.CAPS_LOCK -> palette.glowPrimary.copy(alpha = 0.28f)
     }
 
     Surface(
@@ -1406,11 +1590,11 @@ private fun ShiftFunctionKey(
                 lastTapMs = now
             }
         },
-        shape = RoundedCornerShape(10.dp),
+        shape = RoundedCornerShape(50),
         color = bg,
         border = BorderStroke(
-            width = if (active) 1.2.dp else 0.75.dp,
-            color = if (active) PrismCyan.copy(alpha = 0.5f + 0.4f * glowIntensity) else palette.keyBorder
+            width = if (active) 1.3.dp else 0.95.dp,
+            color = if (active) palette.glowPrimary.copy(alpha = 0.55f + 0.35f * glowIntensity) else palette.keyBorder
         ),
         modifier = modifier
             .height(height)
@@ -1424,8 +1608,8 @@ private fun ShiftFunctionKey(
                     ShiftState.ONCE -> "Shift capitalized"
                     ShiftState.CAPS_LOCK -> "Caps Lock active"
                 },
-                tint = if (active) PrismCyan else palette.keyText,
-                modifier = Modifier.size(20.dp)
+                tint = if (active) palette.glowPrimary else palette.keyText,
+                modifier = Modifier.size(19.dp)
             )
         }
     }
@@ -1447,15 +1631,16 @@ private fun SlidingSpacebarKey(
     var accumulatedDrag by remember { mutableFloatStateOf(0f) }
     var spaceWindowOrigin by remember { mutableStateOf(Offset.Zero) }
 
+    val spaceShape = RoundedCornerShape(50)
     Box(
         modifier = modifier
             .height(height)
             .onGloballyPositioned { coords ->
                 spaceWindowOrigin = coords.positionInWindow()
             }
-            .clip(RoundedCornerShape(11.dp))
+            .clip(spaceShape)
             .background(
-                if (isDragging) PrismCyan.copy(alpha = 0.25f) else palette.keyBg
+                if (isDragging) palette.glowPrimary.copy(alpha = 0.20f) else palette.suggestionBg
             )
             .pointerInput(onSpaceTap, onCursorDelta) {
                 awaitEachGesture {
@@ -1497,11 +1682,11 @@ private fun SlidingSpacebarKey(
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(11.dp),
+            shape = spaceShape,
             color = Color.Transparent,
             border = BorderStroke(
-                width = if (isDragging) 1.4.dp else 0.8.dp,
-                color = if (isDragging) PrismCyan.copy(alpha = 0.5f + 0.45f * glowIntensity) else palette.keyBorder
+                width = if (isDragging) 1.4.dp else 0.95.dp,
+                color = if (isDragging) palette.glowPrimary.copy(alpha = 0.5f + 0.45f * glowIntensity) else palette.keyBorder
             ),
             modifier = Modifier.fillMaxSize()
         ) {
@@ -1513,18 +1698,18 @@ private fun SlidingSpacebarKey(
                 if (isDragging) {
                     Text(
                         text = "◀  Slide Cursor  ▶",
-                        color = PrismCyan,
+                        color = palette.glowPrimary,
                         fontFamily = PlusJakartaFontFamily,
                         fontWeight = FontWeight.SemiBold,
                         fontSize = 11.5.sp
                     )
                 } else {
                     Text(
-                        text = "ColourBoard",
-                        color = palette.subText.copy(alpha = 0.78f),
-                        fontFamily = FredokaFontFamily,
+                        text = "space",
+                        color = palette.subText.copy(alpha = 0.85f),
+                        fontFamily = PlusJakartaFontFamily,
                         fontWeight = FontWeight.Medium,
-                        fontSize = 12.5.sp
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -1610,6 +1795,7 @@ private fun GestureBackspaceKey(
             }
         }
 
+        val bsShape = RoundedCornerShape(50)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1617,9 +1803,9 @@ private fun GestureBackspaceKey(
                     scaleX = scale
                     scaleY = scale
                 }
-                .clip(RoundedCornerShape(10.dp))
+                .clip(bsShape)
                 .background(
-                    if (isWordSelecting) PrismPink.copy(alpha = 0.30f) else palette.functionKeyBg
+                    if (isWordSelecting) PrismPink.copy(alpha = 0.26f) else palette.functionKeyBg
                 )
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -1690,13 +1876,13 @@ private fun GestureBackspaceKey(
             contentAlignment = Alignment.Center
         ) {
             Surface(
-                shape = RoundedCornerShape(10.dp),
+                shape = bsShape,
                 color = Color.Transparent,
                 border = BorderStroke(
-                    width = if (isWordSelecting || isPressed) 1.3.dp else 0.75.dp,
+                    width = if (isWordSelecting || isPressed) 1.35.dp else 0.95.dp,
                     color = when {
                         isWordSelecting -> PrismPink.copy(alpha = 0.88f)
-                        isPressed -> PrismCyan.copy(alpha = 0.45f + 0.4f * glowIntensity)
+                        isPressed -> palette.glowPrimary.copy(alpha = 0.45f + 0.4f * glowIntensity)
                         else -> palette.keyBorder
                     }
                 ),
@@ -1707,7 +1893,7 @@ private fun GestureBackspaceKey(
                         imageVector = Icons.AutoMirrored.Filled.Backspace,
                         contentDescription = "Backspace, swipe left to highlight and delete whole words",
                         tint = if (isWordSelecting) PrismPink else palette.keyText,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -1718,21 +1904,23 @@ private fun GestureBackspaceKey(
 @Composable
 private fun EnterActionKey(
     height: Dp,
+    palette: KeyboardThemePalette,
     glowIntensity: Float,
     onEnterTap: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val enterShape = RoundedCornerShape(50)
     Surface(
         onClick = onEnterTap,
-        shape = RoundedCornerShape(12.dp),
+        shape = enterShape,
         color = Color.Transparent,
-        shadowElevation = (2 + (glowIntensity * 4)).dp,
+        shadowElevation = (1 + (glowIntensity * 2.5f)).dp,
         modifier = modifier
             .height(height)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(enterShape)
             .background(
                 Brush.linearGradient(
-                    colors = listOf(PrismCyan, PrismBlue, PrismViolet, PrismPink)
+                    colors = listOf(palette.enterStart, palette.enterEnd)
                 )
             )
             .testTag("kb_key_enter")
@@ -1741,8 +1929,8 @@ private fun EnterActionKey(
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.KeyboardReturn,
                 contentDescription = "Enter",
-                tint = Color.White,
-                modifier = Modifier.size(21.dp)
+                tint = palette.enterText,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

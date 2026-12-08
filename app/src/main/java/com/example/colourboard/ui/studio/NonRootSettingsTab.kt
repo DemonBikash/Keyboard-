@@ -85,6 +85,8 @@ fun NonRootSettingsTab(
     onOpenInputSettings: () -> Unit,
     onShowInputPicker: () -> Unit,
     onOpenThemesStudio: () -> Unit,
+    onDynamicColorToggle: (Boolean) -> Unit,
+    onApplyGboardSoundAll: () -> Unit,
     onNumberRowToggle: (Boolean) -> Unit,
     onHapticToggle: (Boolean) -> Unit,
     onSoundToggle: (Boolean) -> Unit,
@@ -143,6 +145,14 @@ fun NonRootSettingsTab(
                     // Section: Appearance
                     SectionLabel("Appearance")
 
+                    MintSwitchRow(
+                        title = "Dynamic system color",
+                        subtitle = "Match keyboard keys & accents to your Android wallpaper",
+                        checked = settings.dynamicColorEnabled,
+                        onCheckedChange = onDynamicColorToggle,
+                        tag = "toggle_dynamic_color"
+                    )
+
                     // Row: Theme & Sound Studio
                     Row(
                         modifier = Modifier
@@ -200,11 +210,30 @@ fun NonRootSettingsTab(
 
                     MintSwitchRow(
                         title = "Sound on keypress",
-                        subtitle = "Play a soft click or custom audio as you type",
+                        subtitle = "Gboard matte keypress sound or custom audio as you type",
                         checked = settings.masterSoundEnabled,
                         onCheckedChange = onSoundToggle,
                         tag = "toggle_master_sound"
                     )
+
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 18.dp, vertical = 4.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onApplyGboardSoundAll,
+                            shape = RoundedCornerShape(50),
+                            border = BorderStroke(1.dp, PineTeal.copy(alpha = 0.45f)),
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                            modifier = Modifier
+                                .height(36.dp)
+                                .testTag("settings_apply_gboard_sound_btn")
+                        ) {
+                            Text("Use Gboard Sound", color = PineTeal, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+                        }
+                    }
 
                     // Analysis-First Prediction Gate (1h / 5h)
                     Column(

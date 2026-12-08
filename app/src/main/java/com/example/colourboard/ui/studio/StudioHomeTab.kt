@@ -9,6 +9,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
@@ -29,11 +30,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.Backspace
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.filled.KeyboardReturn
 import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Image
+import androidx.compose.material.icons.filled.North
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Tune
@@ -55,6 +59,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
@@ -64,24 +69,32 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.colourboard.data.ColourBoardSettings
+import com.example.colourboard.data.KeyCategory
+import com.example.colourboard.data.KeyboardThemeMode
 import com.example.colourboard.engine.AnalysisStatus
+import com.example.colourboard.ime.KeyboardThemePalette
+import com.example.colourboard.ime.rememberKeyboardThemePalette
 import com.example.ui.theme.MintChipBg
 import com.example.ui.theme.MintDotInactive
 import com.example.ui.theme.MintHairline
 import com.example.ui.theme.MintInkPrimary
 import com.example.ui.theme.MintInkSecondary
-import com.example.ui.theme.MintKeyBorder
 import com.example.ui.theme.MintSoftTile
 import com.example.ui.theme.MintSurfaceWhite
 import com.example.ui.theme.PineTeal
 import com.example.ui.theme.PineTealLight
 import com.example.ui.theme.PlusJakartaFontFamily
+import com.example.ui.theme.PrismBlue
+import com.example.ui.theme.PrismCyan
+import com.example.ui.theme.PrismPink
+import com.example.ui.theme.PrismViolet
 
 /**
  * Screen 2 — Minimalist Daylight Mint-White & Pine Teal Home Dashboard:
  * 1. "Make every tap yours" hero heading + subtitle
- * 2. Interactive circular-key Mini Keyboard Preview card with live suggestion ribbon
- * 3. Full-width Pine Teal pill CTA "Try your keyboard" (toggles live Playground + full ColourBoard deck)
+ * 2. Live colorful ColourBoard keyboard preview reflecting your real active Dynamic Color / theme
+ *    with uniform key proportions, Shift/Backspace/Enter pills, and quick color theme switcher
+ * 3. Full-width Pine Teal pill CTA "Try your keyboard" (opens live Playground + full ColourBoard deck)
  * 4. "Default keyboard" card with live Switch + "Working" / "Not Working" status pill
  * 5. "Your setup" two-column cards (Languages & Theme -> opens Theme & Sound Studio)
  * 6. "Make it yours" soft-mist action card (Everyday preferences & Superuser tools)
@@ -97,7 +110,8 @@ fun StudioHomeTab(
     playground: InteractivePlaygroundController,
     showInAppDeck: Boolean,
     onToggleInAppDeck: (Boolean) -> Unit,
-    onMiniKeyTap: () -> Unit,
+    onMiniKeyFeedback: (KeyCategory) -> Unit,
+    onSelectTheme: (KeyboardThemeMode) -> Unit,
     onOpenInputSettings: () -> Unit,
     onShowInputPicker: () -> Unit,
     onRootScreenOcr: (openOverlay: Boolean) -> Unit,
@@ -111,6 +125,14 @@ fun StudioHomeTab(
     val textFieldValue by playground.textField.collectAsStateWithLifecycle()
     val isWorking = imeStatus.isSelectedAsDefault
     var miniTyped by remember { mutableStateOf("") }
+    var miniUpper by remember { mutableStateOf(false) }
+    var miniSymbols by remember { mutableStateOf(false) }
+
+    // Live keyboard palette (with Material You Dynamic Color!) matching the real active IME
+    val liveKbPalette = rememberKeyboardThemePalette(
+        mode = settings.themeMode,
+        dynamicColorEnabled = settings.dynamicColorEnabled
+    )
 
     LazyColumn(
         modifier = modifier.fillMaxSize(),
@@ -118,9 +140,9 @@ fun StudioHomeTab(
             start = 18.dp,
             end = 18.dp,
             top = 4.dp,
-            bottom = if (showInAppDeck) 16.dp else 112.dp
+            bottom = if (showInAppDeck) 16.dp else 118.dp
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(15.dp)
     ) {
         // 1. Editorial Hero Heading
         item {
@@ -142,97 +164,92 @@ fun StudioHomeTab(
             }
         }
 
-        // 2. Crisp Circular-Key Mini Keyboard Preview Card
+        // 2. Live Colorful Keyboard Preview Card (mirrors the real active ColourBoard IME)
         item {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MintSurfaceWhite,
-                border = BorderStroke(1.dp, MintHairline),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .testTag("home_mini_keyboard_card")
-            ) {
-                Column(
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                LiveHomeKeyboardPreviewCard(
+                    palette = liveKbPalette,
+                    typedText = miniTyped,
+                    isUpper = miniUpper,
+                    isSymbols = miniSymbols,
+                    onTapChar = { ch ->
+                        onMiniKeyFeedback(KeyCategory.SMALL_KEYS)
+                        val out = if (!miniSymbols && miniUpper) ch.uppercase() else ch
+                        miniTyped = (miniTyped + out).takeLast(18)
+                        if (!miniSymbols) miniUpper = false
+                    },
+                    onShiftTap = {
+                        onMiniKeyFeedback(KeyCategory.LARGE_KEYS)
+                        if (!miniSymbols) miniUpper = !miniUpper
+                    },
+                    onToggleSymbols = {
+                        onMiniKeyFeedback(KeyCategory.LARGE_KEYS)
+                        miniSymbols = !miniSymbols
+                        if (miniSymbols) miniUpper = false
+                    },
+                    onBackspaceTap = {
+                        onMiniKeyFeedback(KeyCategory.BACKSPACE)
+                        if (miniTyped.isNotEmpty()) miniTyped = miniTyped.dropLast(1)
+                    },
+                    onSpaceTap = {
+                        onMiniKeyFeedback(KeyCategory.SPACEBAR)
+                        miniTyped = if (miniTyped.isNotBlank()) "$miniTyped " else ""
+                    },
+                    onEnterTap = {
+                        onMiniKeyFeedback(KeyCategory.LARGE_KEYS)
+                        miniTyped = ""
+                    },
+                    onClearSuggestion = { miniTyped = "" }
+                )
+
+                // Quick Theme & Dynamic Color Swatch Selector directly under the preview
+                Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 14.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    // Suggestion ribbon pill
-                    Surface(
-                        shape = RoundedCornerShape(50),
-                        color = MintSoftTile,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 4.dp)
-                            .clickable { miniTyped = "" }
-                    ) {
-                        Text(
-                            text = if (miniTyped.isBlank()) "hey · sounds good · ☕" else "$miniTyped · sounds good · ✨",
-                            color = MintInkSecondary,
-                            fontFamily = PlusJakartaFontFamily,
-                            fontWeight = FontWeight.Medium,
-                            fontSize = 13.sp,
-                            textAlign = TextAlign.Center,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 9.dp)
-                        )
-                    }
-
-                    Spacer(modifier = Modifier.height(2.dp))
-
-                    // Row 1: q w e r t y u i o p
-                    MiniKeyRow(
-                        keys = listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p"),
-                        onTap = { ch ->
-                            onMiniKeyTap()
-                            miniTyped = (miniTyped + ch).takeLast(14)
+                    KeyboardThemeMode.entries.forEach { mode ->
+                        val selected = settings.themeMode == mode
+                        val swatchBrush = when (mode) {
+                            KeyboardThemeMode.DYNAMIC -> Brush.linearGradient(listOf(liveKbPalette.enterStart, liveKbPalette.enterEnd))
+                            KeyboardThemeMode.MINT_TEAL -> Brush.linearGradient(listOf(PineTeal, Color(0xFF39B79F)))
+                            KeyboardThemeMode.PRISM_COLOR -> Brush.linearGradient(listOf(PrismCyan, PrismViolet, PrismPink))
+                            KeyboardThemeMode.GLASS -> Brush.linearGradient(listOf(Color(0xFF1A2D50), PrismViolet))
+                            KeyboardThemeMode.LIGHT -> Brush.linearGradient(listOf(Color(0xFFE5EFFC), PrismBlue))
+                            KeyboardThemeMode.DARK -> Brush.linearGradient(listOf(Color(0xFF1A2338), Color(0xFF0B101D)))
                         }
-                    )
-                    // Row 2: a s d f g h j k l
-                    MiniKeyRow(
-                        keys = listOf("a", "s", "d", "f", "g", "h", "j", "k", "l"),
-                        horizontalPadding = 12.dp,
-                        onTap = { ch ->
-                            onMiniKeyTap()
-                            miniTyped = (miniTyped + ch).takeLast(14)
-                        }
-                    )
-                    // Row 3: z x c v b n m
-                    MiniKeyRow(
-                        keys = listOf("z", "x", "c", "v", "b", "n", "m"),
-                        horizontalPadding = 28.dp,
-                        onTap = { ch ->
-                            onMiniKeyTap()
-                            miniTyped = (miniTyped + ch).takeLast(14)
-                        }
-                    )
-
-                    // Minimal rounded space bar pill
-                    Surface(
-                        onClick = {
-                            onMiniKeyTap()
-                            miniTyped = if (miniTyped.isNotBlank()) "$miniTyped " else ""
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                        color = MintSoftTile,
-                        border = BorderStroke(1.dp, MintKeyBorder),
-                        modifier = Modifier
-                            .fillMaxWidth(0.56f)
-                            .height(32.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                text = "space",
-                                color = MintInkSecondary,
-                                fontFamily = PlusJakartaFontFamily,
-                                fontWeight = FontWeight.Medium,
-                                fontSize = 12.sp
-                            )
+                        Surface(
+                            onClick = { onSelectTheme(mode) },
+                            shape = RoundedCornerShape(50),
+                            color = if (selected) PineTealLight else MintSurfaceWhite,
+                            border = BorderStroke(
+                                width = if (selected) 1.4.dp else 1.dp,
+                                color = if (selected) PineTeal else MintHairline
+                            ),
+                            modifier = Modifier.testTag("home_theme_chip_${mode.id}")
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(13.dp)
+                                        .clip(CircleShape)
+                                        .background(swatchBrush)
+                                        .border(0.6.dp, Color.Black.copy(alpha = 0.12f), CircleShape)
+                                )
+                                Text(
+                                    text = mode.label,
+                                    color = if (selected) PineTeal else MintInkPrimary,
+                                    fontFamily = PlusJakartaFontFamily,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
+                                    fontSize = 11.5.sp
+                                )
+                            }
                         }
                     }
                 }
@@ -262,7 +279,7 @@ fun StudioHomeTab(
             }
         }
 
-        // Expandable Live Typing Playground (appears cleanly when user taps "Try your keyboard")
+        // Expandable Live Typing Playground (appears when user taps "Try your keyboard")
         item {
             AnimatedVisibility(
                 visible = showInAppDeck,
@@ -460,7 +477,6 @@ fun StudioHomeTab(
                         )
                     }
 
-                    // Live Working / Not Working status pill
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -538,7 +554,7 @@ fun StudioHomeTab(
                     SetupMiniCard(
                         icon = Icons.Outlined.Palette,
                         title = "Theme",
-                        subtitle = "${settings.themeMode.label} · Sound & glow",
+                        subtitle = "${settings.themeMode.label} · Gboard sound",
                         onClick = onOpenThemesStudio,
                         modifier = Modifier
                             .weight(1f)
@@ -597,7 +613,7 @@ fun StudioHomeTab(
         // 7. Subtle Footer Caption
         item {
             Text(
-                text = "System color adapts to your Android appearance.",
+                text = "Dynamic color adapts to your Android wallpaper.",
                 color = MintInkSecondary,
                 fontFamily = PlusJakartaFontFamily,
                 fontSize = 12.sp,
@@ -610,39 +626,324 @@ fun StudioHomeTab(
     }
 }
 
+/**
+ * Crisp, properly proportioned, colorful mini keyboard preview that faithfully renders
+ * the user's real active ColourBoard theme + Dynamic Color palette with Shift, Backspace,
+ * ?123, Spacebar, and Gradient Enter keys.
+ */
 @Composable
-private fun MiniKeyRow(
-    keys: List<String>,
-    horizontalPadding: androidx.compose.ui.unit.Dp = 0.dp,
-    onTap: (String) -> Unit
+private fun LiveHomeKeyboardPreviewCard(
+    palette: KeyboardThemePalette,
+    typedText: String,
+    isUpper: Boolean,
+    isSymbols: Boolean,
+    onTapChar: (String) -> Unit,
+    onShiftTap: () -> Unit,
+    onToggleSymbols: () -> Unit,
+    onBackspaceTap: () -> Unit,
+    onSpaceTap: () -> Unit,
+    onEnterTap: () -> Unit,
+    onClearSuggestion: () -> Unit
 ) {
-    Row(
+    val keyGap = 4.dp
+    val keyH = 31.dp
+    val pillShape = RoundedCornerShape(50)
+    val row1 = if (isSymbols) {
+        listOf("1", "2", "3", "4", "5", "6", "7", "8", "9", "0")
+    } else {
+        listOf("q", "w", "e", "r", "t", "y", "u", "i", "o", "p")
+    }
+    val row2 = if (isSymbols) {
+        listOf("@", "#", "$", "_", "&", "-", "+", "(", ")")
+    } else {
+        listOf("a", "s", "d", "f", "g", "h", "j", "k", "l")
+    }
+    val row3 = if (isSymbols) {
+        listOf("*", "\"", "'", ":", ";", "!", "?")
+    } else {
+        listOf("z", "x", "c", "v", "b", "n", "m")
+    }
+
+    Surface(
+        shape = RoundedCornerShape(26.dp),
+        color = Color.Transparent,
+        border = BorderStroke(1.dp, palette.keyBorder),
+        shadowElevation = 1.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = horizontalPadding),
-        horizontalArrangement = Arrangement.spacedBy(5.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically
+            .clip(RoundedCornerShape(26.dp))
+            .background(Brush.verticalGradient(listOf(palette.deckTop, palette.deckBottom)))
+            .testTag("home_mini_keyboard_card")
     ) {
-        keys.forEach { key ->
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(7.dp)
+        ) {
+            // Signature Full-Pill Suggestion Ribbon matching the live bubble keyboard
             Surface(
-                onClick = { onTap(key) },
-                shape = CircleShape,
-                color = MintSurfaceWhite,
-                border = BorderStroke(1.dp, MintKeyBorder),
-                modifier = Modifier
-                    .weight(1f)
-                    .height(31.dp)
+                onClick = onClearSuggestion,
+                shape = pillShape,
+                color = palette.suggestionBg,
+                border = BorderStroke(0.8.dp, palette.keyBorder),
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = key,
-                        color = MintInkPrimary,
-                        fontFamily = PlusJakartaFontFamily,
-                        fontWeight = FontWeight.Normal,
-                        fontSize = 13.sp
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                    horizontalArrangement = Arrangement.Center,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    val chips = if (typedText.isBlank()) {
+                        listOf("hey", "sounds good", "☕")
+                    } else {
+                        listOf(typedText, "sounds good", "☕")
+                    }
+                    chips.forEachIndexed { idx, chip ->
+                        if (idx > 0) {
+                            Text(
+                                text = "  ·  ",
+                                color = palette.subText.copy(alpha = 0.6f),
+                                fontFamily = PlusJakartaFontFamily,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp
+                            )
+                        }
+                        Text(
+                            text = chip,
+                            color = if (idx == 0 && typedText.isNotBlank()) palette.accentChipText else palette.subText,
+                            fontFamily = PlusJakartaFontFamily,
+                            fontWeight = if (idx == 0 && typedText.isNotBlank()) FontWeight.SemiBold else FontWeight.Medium,
+                            fontSize = 12.5.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+
+            // Row 1: q - p (or 1 - 0 in symbols mode)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(keyGap)
+            ) {
+                row1.forEach { key ->
+                    val label = if (!isSymbols && isUpper) key.uppercase() else key
+                    PreviewKeyCap(
+                        label = label,
+                        palette = palette,
+                        shape = pillShape,
+                        height = keyH,
+                        onClick = { onTapChar(key) },
+                        modifier = Modifier.weight(1f)
                     )
                 }
             }
+
+            // Row 2: a - l (or symbols row 2 with balanced indent)
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp),
+                horizontalArrangement = Arrangement.spacedBy(keyGap)
+            ) {
+                row2.forEach { key ->
+                    val label = if (!isSymbols && isUpper) key.uppercase() else key
+                    PreviewKeyCap(
+                        label = label,
+                        palette = palette,
+                        shape = pillShape,
+                        height = keyH,
+                        onClick = { onTapChar(key) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            // Row 3: Shift pill + z - m (or symbols row 3) + Backspace pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(keyGap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = if (isSymbols) onToggleSymbols else onShiftTap,
+                    shape = pillShape,
+                    color = if (!isSymbols && isUpper) palette.accentChipBg else palette.functionKeyBg,
+                    border = BorderStroke(0.9.dp, palette.keyBorder),
+                    modifier = Modifier
+                        .weight(1.42f)
+                        .height(keyH)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        if (isSymbols) {
+                            Text(
+                                text = "ABC",
+                                color = palette.keyText,
+                                fontFamily = PlusJakartaFontFamily,
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 9.5.sp
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Filled.North,
+                                contentDescription = "Shift",
+                                tint = if (isUpper) palette.accentChipText else palette.keyText,
+                                modifier = Modifier.size(14.5.dp)
+                            )
+                        }
+                    }
+                }
+
+                row3.forEach { key ->
+                    val label = if (!isSymbols && isUpper) key.uppercase() else key
+                    PreviewKeyCap(
+                        label = label,
+                        palette = palette,
+                        shape = pillShape,
+                        height = keyH,
+                        onClick = { onTapChar(key) },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Surface(
+                    onClick = onBackspaceTap,
+                    shape = pillShape,
+                    color = palette.functionKeyBg,
+                    border = BorderStroke(0.9.dp, palette.keyBorder),
+                    modifier = Modifier
+                        .weight(1.42f)
+                        .height(keyH)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.Backspace,
+                            contentDescription = "Backspace",
+                            tint = palette.keyText,
+                            modifier = Modifier.size(14.5.dp)
+                        )
+                    }
+                }
+            }
+
+            // Row 4: ?123 / ABC pill + , + soft-tinted space pill + . + Gradient Enter pill
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(keyGap),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Surface(
+                    onClick = onToggleSymbols,
+                    shape = pillShape,
+                    color = if (isSymbols) palette.accentChipBg else palette.functionKeyBg,
+                    border = BorderStroke(0.9.dp, palette.keyBorder),
+                    modifier = Modifier
+                        .weight(1.45f)
+                        .height(keyH)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = if (isSymbols) "ABC" else "?123",
+                            color = if (isSymbols) palette.accentChipText else palette.keyText,
+                            fontFamily = PlusJakartaFontFamily,
+                            fontWeight = FontWeight.SemiBold,
+                            fontSize = 10.sp
+                        )
+                    }
+                }
+
+                PreviewKeyCap(
+                    label = ",",
+                    palette = palette,
+                    shape = pillShape,
+                    height = keyH,
+                    isFunction = true,
+                    onClick = { onTapChar(",") },
+                    modifier = Modifier.weight(0.85f)
+                )
+
+                Surface(
+                    onClick = onSpaceTap,
+                    shape = pillShape,
+                    color = palette.suggestionBg,
+                    border = BorderStroke(0.9.dp, palette.keyBorder),
+                    modifier = Modifier
+                        .weight(4.1f)
+                        .height(keyH)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Text(
+                            text = "space",
+                            color = palette.subText,
+                            fontFamily = PlusJakartaFontFamily,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 11.5.sp
+                        )
+                    }
+                }
+
+                PreviewKeyCap(
+                    label = ".",
+                    palette = palette,
+                    shape = pillShape,
+                    height = keyH,
+                    isFunction = true,
+                    onClick = { onTapChar(".") },
+                    modifier = Modifier.weight(0.85f)
+                )
+
+                Surface(
+                    onClick = onEnterTap,
+                    shape = pillShape,
+                    color = Color.Transparent,
+                    modifier = Modifier
+                        .weight(1.45f)
+                        .height(keyH)
+                        .clip(pillShape)
+                        .background(Brush.linearGradient(listOf(palette.enterStart, palette.enterEnd)))
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.KeyboardReturn,
+                            contentDescription = "Enter",
+                            tint = palette.enterText,
+                            modifier = Modifier.size(15.dp)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PreviewKeyCap(
+    label: String,
+    palette: KeyboardThemePalette,
+    shape: RoundedCornerShape,
+    height: androidx.compose.ui.unit.Dp,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    isFunction: Boolean = false
+) {
+    Surface(
+        onClick = onClick,
+        shape = shape,
+        color = if (isFunction) palette.functionKeyBg else palette.keyBg,
+        border = BorderStroke(0.9.dp, palette.keyBorder),
+        modifier = modifier.height(height)
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Text(
+                text = label,
+                color = palette.keyText,
+                fontFamily = PlusJakartaFontFamily,
+                fontWeight = FontWeight.Medium,
+                fontSize = 13.sp
+            )
         }
     }
 }
